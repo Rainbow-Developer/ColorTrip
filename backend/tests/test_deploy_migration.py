@@ -23,10 +23,11 @@ def test_deploy_runs_migration_before_replacing_api() -> None:
     database = script.index("docker compose up -d db")
     database_ready = script.index('echo "DB 준비 확인"')
     migration = script.index("uv run alembic upgrade head")
+    survey_seed = script.index("uv run python -m app.trip_dna.seed")
     replace_api = script.index("docker compose up -d --no-deps api")
     health = script.index('echo "API health 확인(내부망)"')
 
-    assert pull < database < database_ready < migration < replace_api < health
+    assert pull < database < database_ready < migration < survey_seed < replace_api < health
 
 
 def test_deploy_fails_before_api_replacement_when_migration_fails() -> None:

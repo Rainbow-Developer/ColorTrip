@@ -106,12 +106,13 @@ HTTP로 접근하면 Caddy가 HTTPS로 리다이렉트한다.
 1. 새 API 이미지 pull
 2. DB 컨테이너 시작 및 `pg_isready` 확인
 3. 기존 API를 유지한 상태에서 새 이미지로 `alembic upgrade head`
-4. migration 성공 시에만 API 컨테이너 교체
-5. compose 내부망에서 `api:8000/health` 확인
-6. **인스턴스 로컬**에서 TLS 종단·인증서 확인 — `--resolve`로 loopback을 향하므로 검증 범위는
+4. 여행 DNA 설문 시드(`app.trip_dna.seed`, upsert라 매번 실행해도 중복 없음)
+5. migration·시드 성공 시에만 API 컨테이너 교체
+6. compose 내부망에서 `api:8000/health` 확인
+7. **인스턴스 로컬**에서 TLS 종단·인증서 확인 — `--resolve`로 loopback을 향하므로 검증 범위는
    Caddy의 TLS 종단과 인증서 체인·호스트명까지다. 공개 DNS·방화벽·외부 라우팅은 포함하지
    않는다 (실패 시 Caddy 로그 출력)
-7. **GitHub Actions 러너(인스턴스 밖)**에서 `https://${API_DOMAIN}/health` 확인 — 여기서
+8. **GitHub Actions 러너(인스턴스 밖)**에서 `https://${API_DOMAIN}/health` 확인 — 여기서
    공개 DNS·방화벽·외부 라우팅까지 실제로 검증된다
 
 두 단계 모두 상태 코드가 정확히 `200`인지 비교한다(`curl --fail`은 3xx를 실패로 보지 않아
