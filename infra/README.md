@@ -37,7 +37,7 @@ DB는 인스턴스의 Postgres 컨테이너로 뜨며 호스트 포트를 열지
 
 ```bash
 gcloud compute ssh colortrip-dev-app --zone=asia-northeast3-a --tunnel-through-iap
-sudo docker compose exec db psql -U colortrip -d colortrip
+sudo docker compose -p colortrip exec db psql -U colortrip -d colortrip
 ```
 
 ## 상태(state)
