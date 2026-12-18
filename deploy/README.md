@@ -31,7 +31,8 @@ Let's Encrypt rate limit에 유의한다.
 DB 비밀번호와 JWT secret 등 시크릿은 Secret Manager에서 가져와 채운다.
 
 ```bash
-# DB 비밀번호를 Secret Manager에서 읽어 .env의 PASSWORD 자리에 주입하는 예시
+# DB 비밀번호를 Secret Manager에서 읽어 .env에 주입하는 예시
+# (DB_PASSWORD에는 원문, DATABASE_URL에는 URL 인코딩 값)
 PW=$(gcloud secrets versions access latest --secret=colortrip-dev-db-password)
 PW="$PW" python3 - <<'PY' > .env
 from pathlib import Path
@@ -39,8 +40,9 @@ import os
 from urllib.parse import quote
 
 text = Path(".env.example").read_text()
-pw = quote(os.environ["PW"], safe="")
-print(text.replace("PASSWORD", pw), end="")
+pw = os.environ["PW"]
+text = text.replace("__DB_PASSWORD_URLENCODED__", quote(pw, safe=""))
+print(text.replace("__DB_PASSWORD__", pw), end="")
 PY
 # 그 뒤 API_IMAGE 등 나머지 값 확인
 ```

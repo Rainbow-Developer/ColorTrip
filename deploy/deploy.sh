@@ -166,7 +166,9 @@ sudo docker compose up -d db
 echo "DB 준비 확인"
 database_ready=0
 for _ in $(seq 1 30); do
-  if sudo docker compose exec -T db pg_isready -U colortrip -d colortrip
+  # TCP로 검사한다 — 빈 볼륨 초기화 중에는 공식 이미지가 Unix 소켓 전용 임시 서버를
+  # 띄우므로, 소켓 검사는 그 임시 서버에서도 통과해 TCP를 쓰는 migration이 실패할 수 있다.
+  if sudo docker compose exec -T db pg_isready -h 127.0.0.1 -p 5432 -U colortrip -d colortrip
   then
     database_ready=1
     break
