@@ -7,8 +7,8 @@
 | 서비스 | 역할 |
 |--------|------|
 | `caddy` | TLS 종단 리버스 프록시. 80·443 점유, Let's Encrypt 인증서 자동 발급·갱신 후 `api:8000`으로 프록시 |
-| `cloudsql-proxy` | Cloud SQL Auth Proxy. 인스턴스 서비스 계정(`roles/cloudsql.client`)으로 인증, `:5432` 노출 |
-| `api` | FastAPI (`backend/Dockerfile`). `cloudsql-proxy:5432`로 DB 접속 |
+| `db` | PostgreSQL 16. 데이터는 `db-data` 볼륨, 호스트 포트 없음 |
+| `api` | FastAPI (`backend/Dockerfile`). `db:5432`로 DB 접속 |
 
 Flutter 클라이언트 소스는 `frontend/`에 있지만 모바일 앱으로 별도 빌드·배포한다.
 현재 Compute Engine compose는 백엔드 API만 운영한다.
@@ -49,7 +49,7 @@ PY
 
 | Secret | 용도 |
 |--------|------|
-| `colortrip-dev-db-password` | Cloud SQL 접속 비밀번호 |
+| `colortrip-dev-db-password` | Postgres 컨테이너 비밀번호 (Terraform이 생성) |
 | `colortrip-dev-jwt-secret-key` | Access JWT 서명과 refresh token hash |
 | `colortrip-dev-kakao-rest-api-key` | Kakao 로그인 REST API 키 |
 | `colortrip-dev-kakao-redirect-uri` | Kakao authorization code 교환용 redirect URI |
@@ -102,7 +102,7 @@ HTTP로 접근하면 Caddy가 HTTPS로 리다이렉트한다.
 배포는 다음 순서를 강제한다.
 
 1. 새 API 이미지 pull
-2. Cloud SQL Proxy 시작 및 TCP 준비 확인
+2. DB 컨테이너 시작 및 `pg_isready` 확인
 3. 기존 API를 유지한 상태에서 새 이미지로 `alembic upgrade head`
 4. migration 성공 시에만 API 컨테이너 교체
 5. compose 내부망에서 `api:8000/health` 확인

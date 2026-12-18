@@ -1,6 +1,5 @@
-project_id            = "colortrip"
+project_id            = "colortrip-dev"
 region                = "asia-northeast3"
 zone                  = "asia-northeast3-a"
 environment           = "dev"
 instance_machine_type = "e2-small"
-db_tier               = "db-g1-small"

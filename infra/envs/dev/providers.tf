@@ -14,7 +14,7 @@ terraform {
 
   # 원격 상태: GCS 버킷(버전 관리 활성)
   backend "gcs" {
-    bucket = "colortrip-tfstate"
+    bucket = "colortrip-dev-tfstate"
     prefix = "envs/dev"
   }
 }
