@@ -2,7 +2,7 @@
 
 규약: docs/conventions/external-apis.md (TourAPI)
 
-`load_quests_for_region`는 지역의 area_code로 areaBasedList2를 호출해
+`load_quests_for_region`는 지역의 법정동 코드(tour_api/ldong.py)로 areaBasedList2를 호출해
 받은 관광지를 Quest로 매핑·insert한다. 같은 content_id가 이미 있으면 skip한다.
 """
 
@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import AsyncSessionLocal
 from app.core.enums import Category, MissionType
 from app.integrations.tour_api.client import TourApiClient
+from app.integrations.tour_api.ldong import CHUNGBUK_LDONG_REGN_CD, LDONG_SIGNGU_CODES
 from app.quests.models import Quest
 from app.regions.models import Region
 from app.regions.repository import list_regions
@@ -36,15 +37,20 @@ def _to_decimal(value: object) -> Decimal | None:
 async def load_quests_for_region(session: AsyncSession, region: Region) -> int:
     """region의 관광지를 Quest로 적재하고 적재 건수를 반환한다.
 
-    area_code가 없거나 TourAPI 키가 없으면 0을 반환한다.
+    법정동 코드 매핑이 없거나 TourAPI 키가 없으면 0을 반환한다.
     같은 content_id가 이미 있으면 skip한다.
     """
-    if not region.area_code:
-        logger.warning("region '%s'에 area_code가 없어 적재를 건너뜁니다.", region.name)
+    signgu_codes = LDONG_SIGNGU_CODES.get(region.slug or "")
+    if signgu_codes is None:
+        logger.warning("region '%s'에 법정동 코드 매핑이 없어 적재를 건너뜁니다.", region.name)
         return 0
 
+    items: list[dict] = []
     async with TourApiClient() as client:
-        items = await client.fetch_area_based(region.area_code)
+        for code in signgu_codes:
+            items.extend(
+                await client.fetch_area_based(CHUNGBUK_LDONG_REGN_CD, ldong_signgu_cd=code)
+            )
 
     if not items:
         return 0

@@ -1,7 +1,7 @@
 """places — TourAPI 장소 정보 실시간 프록시.
 
 규약: docs/specs/090-realtime-tour-place-info/plan.md
-- 지역 썸네일: areaBasedList2(유형 12·14·28·39) → contentid별 대표 이미지
+- 지역 썸네일: areaBasedList2(법정동 코드 × 유형 12·14·28·39) → contentid별 대표 이미지
 - 장소 상세: detailCommon2(이미지·소개문) + detailIntro2(운영정보)
 - TourAPI 오류·타임아웃 시 해당 필드를 비워 반환한다(앱이 placeholder 표시).
 """
@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AppException, ErrorCode
 from app.integrations.tour_api.client import TourApiClient
+from app.integrations.tour_api.ldong import CHUNGBUK_LDONG_REGN_CD, LDONG_SIGNGU_CODES
 from app.places.schemas import FestivalRead, OperationInfo, PlaceDetail, PlaceImage
 from app.regions.repository import get_region_by_slug
 
@@ -26,17 +27,14 @@ def _https(url: str) -> str:
     return url.replace("http://", "https://", 1) if url.startswith("http://") else url
 
 
-# 서비스 지역이 충북뿐이므로 areaCode를 고정한다(regions.area_code는 sigunguCode).
-_CHUNGBUK_AREA_CODE = "33"
-
-# searchFestival2는 법정동 시도코드를 쓴다(충북=43 — areaCode=33은 0건, 실호출 검증).
-_CHUNGBUK_LDONG_CODE = "43"
-
 # 개막 예정으로 보여줄 기간 — 프론트 spec(095)의 60일 창과 동일.
 _UPCOMING_WINDOW_DAYS = 60
 
 # 퀘스트 후보 수집과 동일한 유형(관광지·문화시설·레포츠·음식점) — external-apis.md
 _CONTENT_TYPE_IDS = ("12", "14", "28", "39")
+
+# 유형별 한 번에 전체를 받는다 — 100건이면 잘린다(충주 관광지 127건, 2026-12-18 실호출).
+_AREA_ROWS = 1000
 
 # detailIntro2의 운영정보 필드명은 contentTypeId마다 다르다 → (usetime, restdate)로 정규화
 _OPERATION_FIELDS: dict[str, tuple[str, str]] = {
@@ -55,21 +53,26 @@ async def list_region_place_images(
     유형별 호출 중 일부가 실패해도 성공한 유형의 결과는 반환한다.
     """
     region = await get_region_by_slug(session, region_slug)
-    if region is None or not region.area_code:
+    signgu_codes = LDONG_SIGNGU_CODES.get(region_slug) if region is not None else None
+    if signgu_codes is None:
         raise AppException(ErrorCode.NOT_FOUND_ERROR, f"존재하지 않는 지역: {region_slug}")
 
+    queries = [(code, ctid) for code in signgu_codes for ctid in _CONTENT_TYPE_IDS]
     results = await asyncio.gather(
         *(
             client.fetch_area_based(
-                _CHUNGBUK_AREA_CODE, sigungu_code=region.area_code, content_type_id=ctid
+                CHUNGBUK_LDONG_REGN_CD,
+                ldong_signgu_cd=code,
+                content_type_id=ctid,
+                rows=_AREA_ROWS,
             )
-            for ctid in _CONTENT_TYPE_IDS
+            for code, ctid in queries
         ),
         return_exceptions=True,
     )
 
     images: dict[str, str] = {}
-    for ctid, result in zip(_CONTENT_TYPE_IDS, results, strict=True):
+    for (_, ctid), result in zip(queries, results, strict=True):
         if isinstance(result, BaseException):
             if not isinstance(result, httpx.HTTPError):
                 raise result  # TourAPI 통신 오류 외의 예외는 버그 — 삼키지 않는다
@@ -147,7 +150,7 @@ async def list_region_festivals(
 
     today = date.today()
     try:
-        items = await client.fetch_festivals(_CHUNGBUK_LDONG_CODE, today.strftime("%Y%m%d"))
+        items = await client.fetch_festivals(CHUNGBUK_LDONG_REGN_CD, today.strftime("%Y%m%d"))
     except httpx.HTTPError as exc:
         logger.warning("TourAPI searchFestival2 실패 (slug=%s): %s", region_slug, exc)
         return []
