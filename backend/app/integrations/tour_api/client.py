@@ -95,16 +95,20 @@ class TourApiClient:
 
     async def fetch_area_based(
         self,
-        area_code: str,
-        sigungu_code: str | None = None,
+        ldong_regn_cd: str,
+        ldong_signgu_cd: str | None = None,
         content_type_id: str | None = None,
         page: int = 1,
         rows: int = 100,
     ) -> list[dict[str, Any]]:
-        """areaBasedList2 — 지역 기반 관광정보 목록(items.item)을 반환한다."""
+        """areaBasedList2 — 지역 기반 관광정보 목록(items.item)을 반환한다.
+
+        법정동 코드(lDongRegnCd/lDongSignguCd)로 조회한다 — areaCode/sigunguCode는
+        법정동 전환 이후 지역당 몇 건만 반환한다(tour_api/ldong.py).
+        """
         params: dict[str, Any] = {
-            "areaCode": area_code,
-            "sigunguCode": sigungu_code,
+            "lDongRegnCd": ldong_regn_cd,
+            "lDongSignguCd": ldong_signgu_cd,
             "contentTypeId": content_type_id,
             "pageNo": page,
             "numOfRows": rows,

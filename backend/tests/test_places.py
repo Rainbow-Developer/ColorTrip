@@ -19,17 +19,19 @@ class _FakeTourApiClient:
         intro: dict[str, Any] | Exception | None = None,
     ) -> None:
         self._area_items = area_items or {}
+        self.area_calls: list[tuple[str, str | None, str | None]] = []
         self._common = common
         self._intro = intro
 
     async def fetch_area_based(
         self,
-        area_code: str,
-        sigungu_code: str | None = None,
+        ldong_regn_cd: str,
+        ldong_signgu_cd: str | None = None,
         content_type_id: str | None = None,
         page: int = 1,
         rows: int = 100,
     ) -> list[dict[str, Any]]:
+        self.area_calls.append((ldong_regn_cd, ldong_signgu_cd, content_type_id))
         result = self._area_items.get(content_type_id or "", [])
         if isinstance(result, Exception):
             raise result
@@ -73,6 +75,26 @@ async def test_place_images_returns_content_id_image_map(client: AsyncClient) ->
         "100": "https://tong.example/100.jpg",
         "200": "https://tong.example/200.jpg",
     }
+
+
+async def test_place_images_queries_by_legal_dong_codes(client: AsyncClient) -> None:
+    """법정동 코드로 조회한다 — areaCode/sigunguCode는 지역당 몇 건만 돌려준다.
+
+    청주시는 시 코드(110)로는 0건이라 구 코드 4개 × 유형 4종으로 조회한다.
+    """
+    fake = _FakeTourApiClient()
+    _override_client(fake)
+
+    response = await client.get("/api/v1/places", params={"region_slug": "cheongju"})
+
+    assert response.status_code == 200
+    assert {(regn, signgu) for regn, signgu, _ in fake.area_calls} == {
+        ("43", "111"),
+        ("43", "112"),
+        ("43", "113"),
+        ("43", "114"),
+    }
+    assert len(fake.area_calls) == 16
 
 
 async def test_place_images_partial_failure_returns_successful_types(
@@ -199,7 +221,7 @@ async def test_tour_client_non_json_response_returns_empty(client: AsyncClient) 
     try:
         async with _httpx.AsyncClient(transport=transport) as http_client:
             tour = TourApiClient(http_client=http_client)
-            assert await tour.fetch_area_based("33") == []
+            assert await tour.fetch_area_based("43") == []
             assert await tour.fetch_detail_common("100") is None
     finally:
         _settings.tour_api_key = original_key
