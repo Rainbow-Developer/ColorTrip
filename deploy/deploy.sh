@@ -182,6 +182,11 @@ echo "Alembic migration 적용"
 # 개인정보 익명화는 되돌릴 수 없으므로 자동 downgrade하지 않는다.
 sudo docker compose run --rm --no-deps api uv run alembic upgrade head
 
+echo "여행 DNA 설문 시드 적용"
+# 설문 문항은 마이그레이션이 아니라 시드로 들어간다. 시드는 sort_order 기준 upsert라
+# 매 배포마다 실행해도 중복되지 않는다. 빈 DB에서 설문이 비는 일을 막는다.
+sudo docker compose run --rm --no-deps api uv run python -m app.trip_dna.seed
+
 sudo docker compose up -d --no-deps api
 sudo docker compose up -d --no-deps caddy
 

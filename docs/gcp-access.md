@@ -40,6 +40,8 @@ gcloud auth application-default login      # ADC (Terraform 용)
 | Terraform 상태 버킷 | `gs://colortrip-dev-tfstate` (prefix `envs/dev`) | 버전 관리 활성 |
 
 > DB 컨테이너는 호스트 포트를 열지 않습니다. IAP SSH 로 인스턴스에 들어가 접속합니다.
+>
+> **백업**: 부팅 디스크(`colortrip-dev-app`)를 매일 03:00 KST에 스냅샷하고 7일 보관합니다(스냅샷 스케줄 `colortrip-dev-app-daily-snapshot`, 서울 리전 저장). DB·인증 사진 볼륨이 모두 이 디스크에 있습니다. 복원은 스냅샷으로 디스크를 만들어 인스턴스 부팅 디스크를 교체합니다.
 
 ## 서비스 계정
 
@@ -82,7 +84,10 @@ gcloud secrets versions access latest --secret=<시크릿-이름>
 | `colortrip-dev-kakao-rest-api-key` | Kakao 로그인 REST API 키 | 필수 |
 | `colortrip-dev-kakao-redirect-uri` | Kakao authorization code 교환 redirect URI | 필수 |
 | `colortrip-dev-kakao-client-secret` | Kakao client secret을 활성화한 경우 authorization code 교환 | 선택 |
-| `colortrip-dev-tour-api-key` | 한국관광공사 TourAPI | 선택 |
+| `colortrip-dev-tour-api-key` | 한국관광공사 TourAPI (퀘스트 썸네일·장소 상세·축제) | 선택 |
+| `colortrip-dev-gemini-api-key` | 사진 인증 AI 판정 (`colortrip-dev` 프로젝트 API 키, Generative Language API 전용 제한) | 선택 — 없으면 사진 인증 항상 거절 |
+| `colortrip-dev-qr-secret-key` | 현장 QR 서명 키 — 바꾸면 인쇄한 QR 전부 무효 | 선택 — 없으면 JWT 키에서 파생 |
+| `colortrip-dev-vworld-api-key` | GPS 인증 화면 지도 배경 | 선택 |
 
 ## 접근 방법
 

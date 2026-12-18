@@ -45,3 +45,9 @@ variable "tags" {
   type        = list(string)
   default     = []
 }
+
+variable "snapshot_retention_days" {
+  description = "부팅 디스크 일일 스냅샷 보관 일수"
+  type        = number
+  default     = 7
+}
