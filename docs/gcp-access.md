@@ -9,19 +9,19 @@
 
 ```bash
 gcloud auth login                          # GCP 콘솔 계정 로그인
-gcloud config set project colortrip        # 기본 프로젝트 지정
-gcloud auth application-default login      # ADC (Terraform·Cloud SQL Proxy 용)
+gcloud config set project colortrip-dev    # 기본 프로젝트 지정
+gcloud auth application-default login      # ADC (Terraform 용)
 ```
 
-- **프로젝트 접근 권한**이 필요합니다. 없으면 프로젝트 오너에게 `colortrip` 프로젝트 IAM 초대를 요청하세요.
-- Terraform >= 1.5, `cloud-sql-proxy`, `gcloud` CLI 설치가 필요합니다.
+- **프로젝트 접근 권한**이 필요합니다. 없으면 프로젝트 오너에게 `colortrip-dev` 프로젝트 IAM 초대를 요청하세요.
+- Terraform >= 1.5, `gcloud` CLI 설치가 필요합니다.
 
 ## GCP 프로젝트
 
 | 항목 | 값 |
 |------|------|
-| 프로젝트 ID | `colortrip` |
-| 프로젝트 번호 | `190304972522` |
+| 프로젝트 ID | `colortrip-dev` |
+| 프로젝트 번호 | `338245513554` |
 | 리전 | `asia-northeast3` (서울) |
 | 존(zone) | `asia-northeast3-a` |
 | 환경 | `dev` (현재 가동 중) · `prod`(예정) |
@@ -31,23 +31,22 @@ gcloud auth application-default login      # ADC (Terraform·Cloud SQL Proxy 용
 | 리소스 | 값 | 비고 |
 |--------|------|------|
 | Compute Engine 인스턴스 | `colortrip-dev-app` | Ubuntu + Docker, `e2-small` |
-| 인스턴스 외부 IP(고정) | `34.64.226.70` | 80·443만 공개(SSH는 IAP 전용) |
-| API 주소 (HTTPS) | `https://colortrip.p-e.kr` | 검증: `curl https://colortrip.p-e.kr/health`. 고정 IP `34.64.226.70`에 연결된 dev API 도메인 — [065-dev-https](specs/065-dev-https/) |
-| Cloud SQL 인스턴스 | `colortrip-dev-db` | PostgreSQL 16, `db-g1-small` |
-| Cloud SQL 연결 이름 | `colortrip:asia-northeast3:colortrip-dev-db` | Auth Proxy 용 |
+| 인스턴스 외부 IP(고정) | `34.64.94.128` | 80·443만 공개(SSH는 IAP 전용) |
+| API 주소 (HTTPS) | `https://colortrip.p-e.kr` | 검증: `curl https://colortrip.p-e.kr/health`. 고정 IP `34.64.94.128`에 연결된 dev API 도메인 — [065-dev-https](specs/065-dev-https/) |
+| DB | 인스턴스 내 `db` 컨테이너 | PostgreSQL 16, 데이터는 `db-data` 볼륨 |
 | DB 이름 / 유저 | `colortrip` / `colortrip` | 비밀번호는 Secret Manager |
-| Artifact Registry | `asia-northeast3-docker.pkg.dev/colortrip/colortrip-dev` | Docker 이미지 저장소 |
+| Artifact Registry | `asia-northeast3-docker.pkg.dev/colortrip-dev/colortrip-dev` | Docker 이미지 저장소 |
 | VPC / 서브넷 | `colortrip-dev` / `colortrip-dev-subnet` | 서브넷 CIDR `10.10.0.0/24` |
-| Terraform 상태 버킷 | `gs://colortrip-tfstate` (prefix `envs/dev`) | 버전 관리 활성 |
+| Terraform 상태 버킷 | `gs://colortrip-dev-tfstate` (prefix `envs/dev`) | 버전 관리 활성 |
 
-> DB 는 인터넷에 직접 노출하지 않습니다(공인 IP authorized networks 없음). 반드시 Cloud SQL Auth Proxy 로 접속합니다.
+> DB 컨테이너는 호스트 포트를 열지 않습니다. IAP SSH 로 인스턴스에 들어가 접속합니다.
 
 ## 서비스 계정
 
 | 서비스 계정 | 이메일 | 용도 |
 |------|------|------|
-| 앱(App) | `colortrip-dev-app@colortrip.iam.gserviceaccount.com` | 인스턴스에 부착. Artifact pull·Cloud SQL client·Secret 읽기·로그/메트릭 |
-| 배포자(Deployer) | `colortrip-dev-deployer@colortrip.iam.gserviceaccount.com` | GitHub Actions 가 WIF 로 임퍼소네이션(이미지 push·IAP SSH 배포) |
+| 앱(App) | `colortrip-dev-app@colortrip-dev.iam.gserviceaccount.com` | 인스턴스에 부착. Artifact pull·Secret 읽기·로그/메트릭 |
+| 배포자(Deployer) | `colortrip-dev-deployer@colortrip-dev.iam.gserviceaccount.com` | GitHub Actions 가 WIF 로 임퍼소네이션(이미지 push·IAP SSH 배포) |
 
 > 서비스 계정 **키 파일은 발급하지 않습니다.** 로컬은 사용자 계정(ADC), CI/CD 는 Workload Identity Federation(키리스)으로 인증합니다.
 
@@ -59,12 +58,12 @@ GitHub repo Actions variables 에 넣을 값:
 
 | Variable 이름(GitHub) | 값 |
 |------|------|
-| `WIF_PROVIDER` | `projects/190304972522/locations/global/workloadIdentityPools/colortrip-dev-gh-pool/providers/github` |
-| `DEPLOY_SA` | `colortrip-dev-deployer@colortrip.iam.gserviceaccount.com` |
+| `WIF_PROVIDER` | `projects/338245513554/locations/global/workloadIdentityPools/colortrip-dev-gh-pool/providers/github` |
+| `DEPLOY_SA` | `colortrip-dev-deployer@colortrip-dev.iam.gserviceaccount.com` |
 | `KAKAO_APP_ID` | Kakao token info의 `app_id`와 일치하는 양의 정수 앱 ID |
 | `API_DOMAIN` | `colortrip.p-e.kr` — Caddy가 Let's Encrypt 인증서를 발급받을 호스트명 |
 
-> 도메인을 바꾸기 전에 새 호스트의 DNS 레코드가 `34.64.226.70`을 가리키고 외부에서 80/443 포트에 도달하는지 확인해야 합니다. Caddy ACME 인증서 발급과 공개 공유 링크가 이 호스트를 전제로 하며, 확인 후 `API_DOMAIN`만 교체합니다 — [065-dev-https](specs/065-dev-https/).
+> 도메인을 바꾸기 전에 새 호스트의 DNS 레코드가 `34.64.94.128`을 가리키고 외부에서 80/443 포트에 도달하는지 확인해야 합니다. Caddy ACME 인증서 발급과 공개 공유 링크가 이 호스트를 전제로 하며, 확인 후 `API_DOMAIN`만 교체합니다 — [065-dev-https](specs/065-dev-https/).
 
 네 값은 인증 비밀값이 아니라 WIF provider·서비스 계정·Kakao 앱·API 호스트명을 가리키는 식별자이므로 GitHub repository variables 로 관리합니다. Actions 는 OIDC 토큰으로 단기 자격 증명을 발급받으며, 서비스 계정 키나 앱 시크릿을 GitHub 에 저장하지 않습니다. 실제 앱 시크릿은 아래 GCP Secret Manager 에서 관리합니다.
 
@@ -78,7 +77,7 @@ gcloud secrets versions access latest --secret=<시크릿-이름>
 
 | Secret 이름 | 용도 | 필수 여부 |
 |--------|------|------|
-| `colortrip-dev-db-password` | Cloud SQL 접속 비밀번호 | 필수 |
+| `colortrip-dev-db-password` | Postgres 컨테이너 비밀번호 (Terraform 생성) | 필수 |
 | `colortrip-dev-jwt-secret-key` | Access JWT 서명 · refresh token hash | 필수 |
 | `colortrip-dev-kakao-rest-api-key` | Kakao 로그인 REST API 키 | 필수 |
 | `colortrip-dev-kakao-redirect-uri` | Kakao authorization code 교환 redirect URI | 필수 |
@@ -93,15 +92,12 @@ gcloud secrets versions access latest --secret=<시크릿-이름>
 gcloud compute ssh colortrip-dev-app --zone=asia-northeast3-a --tunnel-through-iap
 ```
 
-### Cloud SQL 로컬 접속 (Auth Proxy)
+### DB 접속
 
 ```bash
-cd infra/scripts && ./db-proxy.sh          # localhost:5432 로 프록시 오픈
-# 다른 터미널에서
-psql "host=127.0.0.1 port=5432 user=colortrip dbname=colortrip"
+gcloud compute ssh colortrip-dev-app --zone=asia-northeast3-a --tunnel-through-iap
+sudo docker compose -p colortrip exec db psql -U colortrip -d colortrip
 ```
-
-비밀번호는 `gcloud secrets versions access latest --secret=colortrip-dev-db-password` 로 확인합니다.
 
 ### 컨테이너 이미지 push/pull
 

@@ -1,16 +1,15 @@
 #!/usr/bin/env bash
 # 인스턴스에서 실행되는 배포 스크립트. GitHub Actions가 IAP SSH로 호출한다.
-# 필수 env: API_IMAGE, CLOUD_SQL_CONNECTION_NAME, KAKAO_APP_ID, API_DOMAIN
+# 필수 env: API_IMAGE, KAKAO_APP_ID, API_DOMAIN
 # 시크릿(DB 비번 등)은 인스턴스 서비스 계정으로 Secret Manager에서 직접 읽는다(키 없음).
 set -euo pipefail
 
 : "${API_IMAGE:?API_IMAGE 필요}"
-: "${CLOUD_SQL_CONNECTION_NAME:?CLOUD_SQL_CONNECTION_NAME 필요}"
 : "${KAKAO_APP_ID:?KAKAO_APP_ID 필요}"
 # Caddy가 이 호스트명으로 Let's Encrypt 인증서를 발급받는다(docs/specs/065-dev-https/).
 : "${API_DOMAIN:?API_DOMAIN 필요}"
 
-PROJECT="colortrip"
+PROJECT="colortrip-dev"
 REGION="asia-northeast3"
 DB_SECRET="colortrip-dev-db-password"
 JWT_SECRET="colortrip-dev-jwt-secret-key"
@@ -109,11 +108,11 @@ cd "${HOME}" # CI가 docker-compose.yml 을 여기로 scp 한다
 
 cat > .env <<EOF
 API_IMAGE=${API_IMAGE}
-CLOUD_SQL_CONNECTION_NAME=${CLOUD_SQL_CONNECTION_NAME}
+DB_PASSWORD=${DB_PW}
 API_DOMAIN=${API_DOMAIN}
 APP_ENV=dev
 LOG_LEVEL=${LOG_LEVEL:-INFO}
-DATABASE_URL=postgresql+asyncpg://colortrip:${DB_PW_ENCODED}@cloudsql-proxy:5432/colortrip
+DATABASE_URL=postgresql+asyncpg://colortrip:${DB_PW_ENCODED}@db:5432/colortrip
 JWT_SECRET_KEY=${JWT_KEY}
 ACCESS_TOKEN_TTL_MINUTES=15
 REFRESH_TOKEN_TTL_DAYS=14
@@ -162,20 +161,21 @@ EOF
 chmod 600 .env
 
 sudo docker compose pull
-sudo docker compose up -d cloudsql-proxy
+sudo docker compose up -d db
 
-echo "Cloud SQL Proxy 준비 확인"
+echo "DB 준비 확인"
 database_ready=0
 for _ in $(seq 1 30); do
-  if sudo docker compose run --rm --no-deps api \
-    python -c 'import socket; socket.create_connection(("cloudsql-proxy", 5432), timeout=2).close()'
+  # TCP로 검사한다 — 빈 볼륨 초기화 중에는 공식 이미지가 Unix 소켓 전용 임시 서버를
+  # 띄우므로, 소켓 검사는 그 임시 서버에서도 통과해 TCP를 쓰는 migration이 실패할 수 있다.
+  if sudo docker compose exec -T db pg_isready -h 127.0.0.1 -p 5432 -U colortrip -d colortrip
   then
     database_ready=1
     break
   fi
   sleep 2
 done
-[ "${database_ready}" -eq 1 ] || { echo "ERROR: Cloud SQL Proxy 준비 시간 초과"; exit 1; }
+[ "${database_ready}" -eq 1 ] || { echo "ERROR: DB 준비 시간 초과"; exit 1; }
 
 echo "Alembic migration 적용"
 # migration 실패 시 set -e에 의해 기존 API를 교체하기 전에 종료한다.

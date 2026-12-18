@@ -28,19 +28,9 @@ output "instance_external_ip" {
   value       = module.compute.external_ip
 }
 
-output "cloud_sql_connection_name" {
-  description = "Cloud SQL 연결 이름(PROJECT:REGION:INSTANCE) — Auth Proxy용"
-  value       = module.database.connection_name
-}
-
-output "cloud_sql_instance" {
-  description = "Cloud SQL 인스턴스 이름"
-  value       = module.database.instance_name
-}
-
 output "db_password_secret" {
   description = "DB 비밀번호가 저장된 Secret Manager 시크릿 ID"
-  value       = module.database.password_secret_id
+  value       = google_secret_manager_secret.db_password.secret_id
 }
 
 output "deployer_sa_email" {

@@ -38,34 +38,3 @@ variable "instance_disk_gb" {
   type        = number
   default     = 20
 }
-
-# --- Cloud SQL ---
-variable "db_tier" {
-  description = "Cloud SQL 머신 티어"
-  type        = string
-  default     = "db-g1-small"
-}
-
-variable "db_disk_gb" {
-  description = "Cloud SQL 디스크(GB)"
-  type        = number
-  default     = 10
-}
-
-variable "db_version" {
-  description = "PostgreSQL 버전"
-  type        = string
-  default     = "POSTGRES_16"
-}
-
-variable "db_name" {
-  description = "애플리케이션 데이터베이스 이름"
-  type        = string
-  default     = "colortrip"
-}
-
-variable "db_user" {
-  description = "애플리케이션 DB 유저"
-  type        = string
-  default     = "colortrip"
-}

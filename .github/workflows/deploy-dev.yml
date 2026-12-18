@@ -16,12 +16,11 @@ permissions:
   id-token: write # WIF OIDC 토큰 발급
 
 env:
-  PROJECT_ID: colortrip
+  PROJECT_ID: colortrip-dev
   REGION: asia-northeast3
-  IMAGE: asia-northeast3-docker.pkg.dev/colortrip/colortrip-dev/api
+  IMAGE: asia-northeast3-docker.pkg.dev/colortrip-dev/colortrip-dev/api
   INSTANCE: colortrip-dev-app
   ZONE: asia-northeast3-a
-  CLOUD_SQL_CONNECTION_NAME: colortrip:asia-northeast3:colortrip-dev-db
 
 jobs:
   deploy:
@@ -75,7 +74,7 @@ jobs:
           fi
           gcloud compute ssh "${INSTANCE}" --zone "${ZONE}" --project "${PROJECT_ID}" \
             --tunnel-through-iap --quiet \
-            --command "API_IMAGE='${IMAGE}:${GITHUB_SHA}' CLOUD_SQL_CONNECTION_NAME='${CLOUD_SQL_CONNECTION_NAME}' KAKAO_APP_ID='${KAKAO_APP_ID}' API_DOMAIN='${API_DOMAIN}' bash ~/deploy.sh"
+            --command "API_IMAGE='${IMAGE}:${GITHUB_SHA}' KAKAO_APP_ID='${KAKAO_APP_ID}' API_DOMAIN='${API_DOMAIN}' bash ~/deploy.sh"
 
       # deploy.sh 안의 검사는 --resolve 로 인스턴스 loopback을 향하므로 TLS 종단만 확인한다.
       # 공개 DNS·방화벽·외부 라우팅까지 검증하려면 인스턴스 밖에서 한 번 더 때려봐야 한다.

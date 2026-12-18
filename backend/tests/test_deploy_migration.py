@@ -20,13 +20,13 @@ def test_deploy_runs_migration_before_replacing_api() -> None:
     script = DEPLOY_SCRIPT.read_text(encoding="utf-8")
 
     pull = script.index("docker compose pull")
-    proxy = script.index("docker compose up -d cloudsql-proxy")
-    database_ready = script.index('echo "Cloud SQL Proxy 준비 확인"')
+    database = script.index("docker compose up -d db")
+    database_ready = script.index('echo "DB 준비 확인"')
     migration = script.index("uv run alembic upgrade head")
     replace_api = script.index("docker compose up -d --no-deps api")
     health = script.index('echo "API health 확인(내부망)"')
 
-    assert pull < proxy < database_ready < migration < replace_api < health
+    assert pull < database < database_ready < migration < replace_api < health
 
 
 def test_deploy_fails_before_api_replacement_when_migration_fails() -> None:
@@ -73,7 +73,6 @@ exit 0
     env.update(
         {
             "API_IMAGE": "registry.example/api:test",
-            "CLOUD_SQL_CONNECTION_NAME": "project:region:instance",
             "KAKAO_APP_ID": "12345",
             "API_DOMAIN": "api.example.test",  # 065-dev-https에서 필수가 됐다
             "HOME": str(tmp_path),
@@ -198,7 +197,6 @@ def _run_deploy(tmp_path: Path, fake_bin: Path) -> subprocess.CompletedProcess[s
     env.update(
         {
             "API_IMAGE": "registry.example/api:test",
-            "CLOUD_SQL_CONNECTION_NAME": "project:region:instance",
             "KAKAO_APP_ID": "12345",
             "API_DOMAIN": "api.example.test",
             "HOME": str(tmp_path),

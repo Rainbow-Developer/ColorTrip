@@ -30,7 +30,7 @@ resource "google_compute_instance" "vm" {
     }
   }
 
-  # 인스턴스에 부착할 서비스 계정 (레지스트리 pull·Cloud SQL·Secret 접근)
+  # 인스턴스에 부착할 서비스 계정 (레지스트리 pull·Secret 접근)
   service_account {
     email  = var.service_account_email
     scopes = ["cloud-platform"]
