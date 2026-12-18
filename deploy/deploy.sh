@@ -231,5 +231,6 @@ if [ "${https_ready}" -ne 1 ]; then
   exit 1
 fi
 
-sudo docker image prune -f
+# 정리 단계 실패(예: 다른 prune과 겹침)로 이미 끝난 배포를 실패 처리하지 않는다.
+sudo docker image prune -f || echo "WARNING: 이미지 정리 실패 — 배포는 완료됐다(다음 배포 때 다시 정리)."
 echo "deploy 완료: ${API_IMAGE}"
