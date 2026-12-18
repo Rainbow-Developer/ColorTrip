@@ -33,6 +33,9 @@ _UPCOMING_WINDOW_DAYS = 60
 # 퀘스트 후보 수집과 동일한 유형(관광지·문화시설·레포츠·음식점) — external-apis.md
 _CONTENT_TYPE_IDS = ("12", "14", "28", "39")
 
+# 유형별 한 번에 전체를 받는다 — 100건이면 잘린다(충주 관광지 127건, 2026-12-18 실호출).
+_AREA_ROWS = 1000
+
 # detailIntro2의 운영정보 필드명은 contentTypeId마다 다르다 → (usetime, restdate)로 정규화
 _OPERATION_FIELDS: dict[str, tuple[str, str]] = {
     "12": ("usetime", "restdate"),
@@ -58,7 +61,10 @@ async def list_region_place_images(
     results = await asyncio.gather(
         *(
             client.fetch_area_based(
-                CHUNGBUK_LDONG_REGN_CD, ldong_signgu_cd=code, content_type_id=ctid
+                CHUNGBUK_LDONG_REGN_CD,
+                ldong_signgu_cd=code,
+                content_type_id=ctid,
+                rows=_AREA_ROWS,
             )
             for code, ctid in queries
         ),
